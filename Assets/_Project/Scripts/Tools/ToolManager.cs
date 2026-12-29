@@ -132,7 +132,9 @@ namespace Aftertone.Tools
             _slotActions = new InputAction[5];
             for (int i = 0; i < 5; i++)
             {
-                _slotActions[i] = new InputAction($"Slot_{i + 1}", InputActionType.Button, $"<Keyboard>/digit{i + 1}");
+                int keyNum = i + 1;
+                _slotActions[i] = new InputAction($"Slot_{keyNum}", InputActionType.Button, $"<Keyboard>/{keyNum}");
+                _slotActions[i].AddBinding($"<Keyboard>/numpad{keyNum}");
             }
         }
 
