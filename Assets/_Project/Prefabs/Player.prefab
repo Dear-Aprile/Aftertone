@@ -1362,6 +1362,8 @@ GameObject:
   - component: {fileID: 6505916989856164212}
   - component: {fileID: 7091408925518822733}
   - component: {fileID: 1644756429429668510}
+  - component: {fileID: 6882581304543883667}
+  - component: {fileID: 3333906576848255229}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -1501,6 +1503,48 @@ MonoBehaviour:
   walkNoiseRadius: 5.5
   sprintNoiseRadius: 12
   crouchNoiseRadius: 1.8
+--- !u!114 &6882581304543883667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2204114435396820364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c2d8513864ea564ca26d039cad7961b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxSanity: 100
+  safeRecoveryCap: 75
+  safeRecoveryPerSec: 3.5
+  darknessDrainPerSec: 2.6
+  dimPhoneDrainPerSec: 0.7
+  ghostDrainRadius: 8
+  ghostMaxDrainPerSec: 6
+  lightOcclusionMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  heartbeatLoopClip: {fileID: 8300000, guid: 00846ff9650c5eb4799c14eca0fe6698, type: 3}
+  heartbeatSource: {fileID: 0}
+--- !u!114 &3333906576848255229
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2204114435396820364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63584b5d45321414b815c2351e6c3b9f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  startingBatteries: 0
+  startingSedatives: 0
+  startingFilms: 0
+  batteryRestoreAmount: 65
+  sedativeRestoreAmount: 45
+  consumeClip: {fileID: 8300000, guid: 3fbf761bdee12794b8a5030f53a34a62, type: 3}
 --- !u!1 &2264165029817087217
 GameObject:
   m_ObjectHideFlags: 0
