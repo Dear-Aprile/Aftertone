@@ -843,8 +843,8 @@ MonoBehaviour:
   screenGlowLight: {fileID: 5475352326678123898}
   hipLocalPosition: {x: 0.21, y: -0.17, z: 0.42}
   hipLocalEuler: {x: 14, y: -22, z: 8}
-  inspectLocalPosition: {x: 0.04, y: -0.02, z: 0.3}
-  inspectLocalEuler: {x: 2, y: -4, z: 1}
+  inspectLocalPosition: {x: 0, y: 0, z: 0.155}
+  inspectLocalEuler: {x: 0, y: 0, z: 0}
   normalLensFov: 62
   zoomedLensFov: 32
   zoomLerpSpeed: 10

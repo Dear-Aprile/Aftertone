@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_CctvScreen_Live
+  m_Shader: {fileID: 4800000, guid: 8a8bde8ca4faaf14db22ae090c50c7ea, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 8400000, guid: 095c4fb1e855fa9439e5e3b727f25070, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Desaturate: 0.78
+    - _NoiseStrength: 0.16
+    - _ScanlineDensity: 180
+    - _ScanlineStrength: 0.17999999
+    - _VignetteStrength: 0.38
+    m_Colors:
+    - _TintColor: {r: 0.78, g: 0.92, b: 0.85, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
