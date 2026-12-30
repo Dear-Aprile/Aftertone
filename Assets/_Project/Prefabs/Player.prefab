@@ -860,7 +860,7 @@ MonoBehaviour:
   batteryText: {fileID: 3235924294601048104}
   liveBadgeText: {fileID: 4849943819003263984}
   messagesBodyText: {fileID: 4068022775184996227}
-  toggleClip: {fileID: 0}
+  toggleClip: {fileID: 8300000, guid: dd1cc9d7e3c83b74f871c7a58c0f2c5d, type: 3}
 --- !u!1 &1522788051706843448
 GameObject:
   m_ObjectHideFlags: 0
@@ -1361,6 +1361,7 @@ GameObject:
   - component: {fileID: 866120678878396250}
   - component: {fileID: 6505916989856164212}
   - component: {fileID: 7091408925518822733}
+  - component: {fileID: 1644756429429668510}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -1476,6 +1477,30 @@ MonoBehaviour:
   toolHolder: {fileID: 1664381514093656720}
   startingToolIds:
   - phone
+--- !u!114 &1644756429429668510
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2204114435396820364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 966d836dc863d074b8ce8257832bd95a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  footstepClips:
+  - {fileID: 8300000, guid: da44bcad13608944bbec2da5519a5320, type: 3}
+  footstepSource: {fileID: 0}
+  walkInterval: 0.56
+  sprintInterval: 0.36
+  crouchInterval: 0.78
+  walkVolume: 0.42
+  sprintVolume: 0.72
+  crouchVolume: 0.18
+  walkNoiseRadius: 5.5
+  sprintNoiseRadius: 12
+  crouchNoiseRadius: 1.8
 --- !u!1 &2264165029817087217
 GameObject:
   m_ObjectHideFlags: 0
@@ -2799,7 +2824,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   spotLight: {fileID: 4837901377133433204}
-  toggleClip: {fileID: 0}
+  toggleClip: {fileID: 8300000, guid: dd1cc9d7e3c83b74f871c7a58c0f2c5d, type: 3}
   baseIntensity: 18
   maxBattery: 100
   drainPerSecond: 0.8
