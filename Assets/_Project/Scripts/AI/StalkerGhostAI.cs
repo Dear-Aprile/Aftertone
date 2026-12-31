@@ -1,8 +1,9 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using UnityEngine.AI;
 using Aftertone.Core;
 using Aftertone.Environment;
 using Aftertone.Player;
+using Aftertone.Rendering;
 using Aftertone.Tools;
 
 namespace Aftertone.AI
@@ -13,34 +14,38 @@ namespace Aftertone.AI
     {
         public enum AIState { Patrol, Investigate, Chase, Search, Cooldown }
 
-        [Header("¼øÂû °æ·Î (2Ãş ¤±ÀÚ ·çÇÁ)")]
+        [Header("ìˆœì°° ê²½ë¡œ (2ì¸µ í˜¸í…” ìˆœí™˜ ë£¨í”„)")]
         [SerializeField] private Transform[] patrolPoints;
 
-        [Header("ÀÌµ¿ ¼Óµµ (m/s ? ÇÃ·¹ÀÌ¾î ´Ş¸®±âº¸´Ù ´À¸®°Ô)")]
-        [SerializeField] private float patrolSpeed = 1.55f;
-        [SerializeField] private float investigateSpeed = 2.05f;
-        [SerializeField] private float chaseSpeed = 3.10f;
+        [Header("ì´ë™ ì†ë„ (m/s â€” ë„ë§Â·ë£¨í•‘ ê°€ëŠ¥í•œ ë°¸ëŸ°ìŠ¤)")]
+        [SerializeField] private float patrolSpeed = 1.45f;
+        [SerializeField] private float investigateSpeed = 1.85f;
+        [SerializeField] private float chaseSpeed = 2.85f;
 
-        [Header("½Ã°¢ °¨Áö ¼³Á¤")]
+        [Header("ì „ë°© ì‹œì•¼ & ë“± ë’¤ ìŠ¤í…”ìŠ¤ ì„¤ì •")]
         [SerializeField] private float baseVisionRange = 11.5f;
         [SerializeField] private float flashlightVisionRange = 16.5f;
-        [SerializeField] private float visionHalfAngle = 55f;
+        [SerializeField] private float visionHalfAngle = 52f;
+        [SerializeField] private float rearProximitySenseDistance = 1.55f;
+        [SerializeField] private float instantSpotDistance = 2.6f;
+        [SerializeField] private float detectionTimeToChase = 0.85f;
+        [SerializeField] private float minAudibleNoiseRadius = 2.2f;
         [SerializeField] private float eyeHeight = 1.85f;
         [SerializeField] private LayerMask visionOcclusionMask = ~0;
 
-        [Header("ÃßÀû ¡¤ ¼ö»ö ¡¤ Æ÷È¹ ¼öÄ¡")]
-        [SerializeField] private float loseSightGraceSeconds = 2.2f;
-        [SerializeField] private float searchDuration = 5.0f;
-        [SerializeField] private float catchDistance = 1.45f;
+        [Header("ì¶”ì  Â· ìˆ˜ìƒ‰ Â· í¬íš ìˆ˜ì¹˜")]
+        [SerializeField] private float loseSightGraceSeconds = 2.0f;
+        [SerializeField] private float searchDuration = 4.8f;
+        [SerializeField] private float catchDistance = 1.40f;
         [SerializeField] private float proximitySanityRadius = 6.5f;
-        [SerializeField] private float proximitySanityDrain = 7.5f;
+        [SerializeField] private float proximitySanityDrain = 8.0f;
         [SerializeField] private float postCatchCooldown = 6.0f;
 
-        [Header("3D »ç¿îµå (¹ß¼Ò¸® ¡¤ °æ°è)")]
+        [Header("3D ì‚¬ìš´ë“œ (ë°œì†Œë¦¬ Â· ê²½ê³„)")]
         [SerializeField] private AudioClip stepClip;
         [SerializeField] private AudioClip alertClip;
-        [SerializeField] private float patrolStepInterval = 0.78f;
-        [SerializeField] private float chaseStepInterval = 0.44f;
+        [SerializeField] private float patrolStepInterval = 0.80f;
+        [SerializeField] private float chaseStepInterval = 0.46f;
 
         private NavMeshAgent _agent;
         private AudioSource _audioSource;
@@ -52,6 +57,7 @@ namespace Aftertone.AI
         private AIState _state = AIState.Patrol;
         private int _patrolIndex;
         private float _stateTimer;
+        private float _awareness;
         private float _timeSinceLastSawPlayer = 999f;
         private float _stepTimer;
         private Vector3 _lastKnownPos;
@@ -113,7 +119,7 @@ namespace Aftertone.AI
                 if (!_warnedNoNavMesh)
                 {
                     _warnedNoNavMesh = true;
-                    Debug.LogWarning("[StalkerAI] NavMesh À§¿¡ ¹èÄ¡µÇÁö ¾Ê¾Ò½À´Ï´Ù. BuildingÀÇ NavMeshSurface¸¦ BakeÇØ ÁÖ¼¼¿ä.", this);
+                    Debug.LogWarning("[StalkerAI] NavMesh ìœ„ì— ë°°ì¹˜ë˜ì§€ ì•Šì•˜ìŠµë‹ˆë‹¤. Buildingì˜ NavMeshSurfaceë¥¼ Bakeí•´ ì£¼ì„¸ìš”.", this);
                 }
                 return;
             }
@@ -129,16 +135,36 @@ namespace Aftertone.AI
                 return;
             }
 
-            bool canSeePlayer = CanSeePlayer();
-            if (canSeePlayer)
+            bool inSight = CheckVisionOrCloseBack(out float playerDist, out bool instantSpot);
+            if (inSight)
             {
                 _timeSinceLastSawPlayer = 0f;
                 _lastKnownPos = _playerTransform.position;
 
-                if (_state != AIState.Chase)
+                if (_state == AIState.Chase || instantSpot)
                 {
-                    EnterChase();
+                    _awareness = 1f;
+                    if (_state != AIState.Chase) EnterChase();
                 }
+                else
+                {
+                    float distFactor = Mathf.Lerp(1.6f, 0.75f, Mathf.Clamp01(playerDist / baseVisionRange));
+                    _awareness = Mathf.Clamp01(_awareness + (Time.deltaTime / Mathf.Max(0.15f, detectionTimeToChase)) * distFactor);
+
+                    if (_awareness >= 1f)
+                    {
+                        EnterChase();
+                    }
+                    else if (_awareness >= 0.45f && _state == AIState.Patrol)
+                    {
+                        // ì˜ì‹¬ ë‹¨ê³„: ì‹œì„  ìª½ìœ¼ë¡œ ì²œì²œíˆ ë‹¤ê°€ì˜¤ë©° í”Œë ˆì´ì–´ì—ê²Œ í”¼í•  ì‹œê°„ ì œê³µ
+                        EnterInvestigate(_lastKnownPos, "VisualSuspicion");
+                    }
+                }
+            }
+            else
+            {
+                _awareness = Mathf.Max(0f, _awareness - Time.deltaTime * 0.75f);
             }
 
             switch (_state)
@@ -150,7 +176,7 @@ namespace Aftertone.AI
                     TickInvestigate();
                     break;
                 case AIState.Chase:
-                    TickChase(canSeePlayer);
+                    TickChase(inSight);
                     break;
                 case AIState.Search:
                     TickSearch();
@@ -160,6 +186,8 @@ namespace Aftertone.AI
 
         private void HandleFootstepNoise(Vector3 pos, float radius)
         {
+            // ì•‰ê¸° ë°œì†Œë¦¬(radius 1.8m) ë“± ë¯¸ì„¸ ì†ŒìŒì€ ë¬´ì‹œ â†’ ë“± ë’¤ ìŠ¤í…”ìŠ¤ ê°€ëŠ¥
+            if (radius < minAudibleNoiseRadius) return;
             HandleWorldNoise(pos, radius, "Footstep");
         }
 
@@ -182,6 +210,7 @@ namespace Aftertone.AI
         private void EnterPatrol()
         {
             _state = AIState.Patrol;
+            _awareness = 0f;
             _agent.speed = patrolSpeed;
             _agent.isStopped = false;
             MoveToNextPatrolPoint();
@@ -217,8 +246,8 @@ namespace Aftertone.AI
             if (!_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance + 0.4f)
             {
                 _stateTimer += Time.deltaTime;
-                transform.Rotate(0f, Mathf.Sin(Time.time * 2.2f) * 35f * Time.deltaTime, 0f);
-                if (_stateTimer >= 2.8f) EnterPatrol();
+                transform.Rotate(0f, Mathf.Sin(Time.time * 2.1f) * 32f * Time.deltaTime, 0f);
+                if (_stateTimer >= 2.6f) EnterPatrol();
             }
         }
 
@@ -229,17 +258,22 @@ namespace Aftertone.AI
             _agent.speed = chaseSpeed;
             _agent.isStopped = false;
 
+            if (SanityPostProcessController.Instance != null)
+            {
+                SanityPostProcessController.Instance.TriggerGlitchSpike(0.75f, 0.30f);
+            }
+
             if (alertClip != null && AudioManager.Instance != null)
             {
                 AudioManager.Instance.PlaySFX3D(alertClip, transform.position + Vector3.up * eyeHeight, 0.85f, 0.95f, 22f);
             }
         }
 
-        private void TickChase(bool canSeePlayer)
+        private void TickChase(bool inSight)
         {
             if (_playerTransform == null) { EnterPatrol(); return; }
 
-            if (canSeePlayer)
+            if (inSight)
             {
                 SetSampledDestination(_playerTransform.position);
             }
@@ -254,8 +288,8 @@ namespace Aftertone.AI
             }
 
             bool spottedWhileHiding = HidingSpotInteractable.IsPlayerHiding &&
-                                      (HidingSpotInteractable.LastEnteredTime - (Time.time - _timeSinceLastSawPlayer) < 1.5f) &&
-                                      _timeSinceLastSawPlayer < 2.2f;
+                                      (HidingSpotInteractable.LastEnteredTime - (Time.time - _timeSinceLastSawPlayer) < 1.4f) &&
+                                      _timeSinceLastSawPlayer < 2.0f;
 
             if (!HidingSpotInteractable.IsPlayerHiding || spottedWhileHiding)
             {
@@ -279,7 +313,7 @@ namespace Aftertone.AI
             _stateTimer -= Time.deltaTime;
             if (!_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance + 0.4f)
             {
-                transform.Rotate(0f, Mathf.Sin(Time.time * 2.6f) * 55f * Time.deltaTime, 0f);
+                transform.Rotate(0f, Mathf.Sin(Time.time * 2.5f) * 50f * Time.deltaTime, 0f);
             }
             if (_stateTimer <= 0f) EnterPatrol();
         }
@@ -287,11 +321,16 @@ namespace Aftertone.AI
         private void TriggerPlayerCaught()
         {
             _state = AIState.Cooldown;
+            _awareness = 0f;
             _stateTimer = postCatchCooldown;
             _agent.isStopped = true;
             _agent.ResetPath();
 
-            // ÇÃ·¹ÀÌ¾î¸¦ Á¤¸éÀ¸·Î ¹Ù¶óº¸°Ô Á¤·Ä (Á¡ÇÁ½ºÄÉ¾î ÇÁ·¹ÀÓ È®º¸)
+            if (SanityPostProcessController.Instance != null)
+            {
+                SanityPostProcessController.Instance.TriggerGlitchSpike(1.0f, 0.65f);
+            }
+
             if (_playerTransform != null)
             {
                 Vector3 dir = _playerTransform.position - transform.position;
@@ -300,15 +339,10 @@ namespace Aftertone.AI
             }
 
             Vector3 facePos = transform.position + Vector3.up * 1.98f;
-
             if (_catchSequence != null)
-            {
                 _catchSequence.PlayCatchAndRespawn(facePos, ResetToFarthestPatrolPoint);
-            }
             else
-            {
                 ResetToFarthestPatrolPoint();
-            }
         }
 
         private void ResetToFarthestPatrolPoint()
@@ -323,11 +357,7 @@ namespace Aftertone.AI
             {
                 if (patrolPoints[i] == null) continue;
                 float d = Vector3.Distance(patrolPoints[i].position, refPos);
-                if (d > maxDist)
-                {
-                    maxDist = d;
-                    bestIdx = i;
-                }
+                if (d > maxDist) { maxDist = d; bestIdx = i; }
             }
 
             _patrolIndex = bestIdx;
@@ -337,30 +367,46 @@ namespace Aftertone.AI
             }
         }
 
-        private bool CanSeePlayer()
+        private bool CheckVisionOrCloseBack(out float dist, out bool instantSpot)
         {
+            dist = 999f;
+            instantSpot = false;
             if (_playerTransform == null) return false;
 
             if (HidingSpotInteractable.IsPlayerHiding)
             {
-                bool sawHideAction = (_timeSinceLastSawPlayer < 1.5f) &&
-                                     (Time.time - HidingSpotInteractable.LastEnteredTime < 2.0f);
+                bool sawHideAction = (_timeSinceLastSawPlayer < 1.4f) &&
+                                     (Time.time - HidingSpotInteractable.LastEnteredTime < 1.8f);
                 if (!sawHideAction) return false;
             }
 
             Vector3 origin = transform.position + Vector3.up * eyeHeight;
-            Vector3 target = _playerTransform.position + Vector3.up * 1.25f;
+            Vector3 target = _playerTransform.position + Vector3.up * 1.2f;
             Vector3 toTarget = target - origin;
-            float dist = toTarget.magnitude;
+            dist = toTarget.magnitude;
 
             bool flashOn = _playerFlashlight != null && _playerFlashlight.IsLightOn;
             float maxRange = flashOn ? flashlightVisionRange : baseVisionRange;
             if (dist > maxRange) return false;
 
-            float angle = Vector3.Angle(transform.forward, toTarget.normalized);
-            if (angle > visionHalfAngle && dist > 2.2f) return false;
+            Vector3 flatForward = transform.forward; flatForward.y = 0f;
+            Vector3 flatToTarget = toTarget; flatToTarget.y = 0f;
+            float angle = Vector3.Angle(flatForward, flatToTarget);
 
-            return !Physics.Raycast(origin, toTarget.normalized, dist - 0.2f, _safeVisionMask, QueryTriggerInteraction.Ignore);
+            bool inFrontCone = angle <= visionHalfAngle;
+            bool inRearTouchSense = dist <= rearProximitySenseDistance;
+
+            // ë“± ë’¤ì— ìˆê³  ì´ˆê·¼ì ‘(1.55m) ë°–ì´ë¼ë©´ ì™„ì „íˆ ëª» ì•Œì•„ì±”
+            if (!inFrontCone && !inRearTouchSense) return false;
+
+            // ë²½ ê°€ë¦¼ ê²€ì‚¬
+            if (Physics.Raycast(origin, toTarget.normalized, dist - 0.2f, _safeVisionMask, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+
+            instantSpot = (inFrontCone && dist <= instantSpotDistance) || inRearTouchSense;
+            return true;
         }
 
         private void MoveToNextPatrolPoint()
@@ -402,6 +448,24 @@ namespace Aftertone.AI
                 _audioSource.pitch = _state == AIState.Chase ? Random.Range(0.75f, 0.90f) : Random.Range(0.62f, 0.74f);
                 _audioSource.PlayOneShot(stepClip, _state == AIState.Chase ? 0.88f : 0.55f);
             }
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Vector3 eye = transform.position + Vector3.up * eyeHeight;
+
+            // ë…¸ë€ìƒ‰: ì „ë°© ì‹œì•¼ ë¶€ì±„ê¼´
+            Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.85f);
+            Vector3 leftRay = Quaternion.Euler(0f, -visionHalfAngle, 0f) * transform.forward * baseVisionRange;
+            Vector3 rightRay = Quaternion.Euler(0f, visionHalfAngle, 0f) * transform.forward * baseVisionRange;
+            Gizmos.DrawLine(eye, eye + leftRay);
+            Gizmos.DrawLine(eye, eye + rightRay);
+            Gizmos.DrawLine(eye + leftRay, eye + transform.forward * baseVisionRange);
+            Gizmos.DrawLine(eye + rightRay, eye + transform.forward * baseVisionRange);
+
+            // ë¹¨ê°„ìƒ‰: ë“± ë’¤ ì´ˆê·¼ì ‘ ê°ì§€ ë°˜ê²½ (1.55m)
+            Gizmos.color = new Color(0.95f, 0.25f, 0.25f, 0.85f);
+            Gizmos.DrawWireSphere(transform.position + Vector3.up * 0.15f, rearProximitySenseDistance);
         }
     }
 }
